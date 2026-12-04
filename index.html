@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Bill Split</title>
-  <meta name="description" content="Split a bill item by item. Paste a receipt as CSV, tap who had what, done.">
-  <meta name="theme-color" content="#f4f3fa">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>">
+  <title>Split the Bill</title>
+  <meta name="description" content="Split the bill, duck style. Paste a receipt as CSV, tap whose ducks had what, done. No fowl play.">
+  <meta name="theme-color" content="#fdf8ec">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦆</text></svg>">
   <script>
     // Set theme before first paint to avoid a flash.
     (function () {
@@ -21,21 +21,43 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- Night pond decorations (shown in dark mode) -->
+  <div class="fireflies" aria-hidden="true">
+    <i style="left:6%;top:22%;--dx:40px;--dy:-30px;animation-delay:-1s,-.4s"></i>
+    <i style="left:18%;top:64%;--dx:-30px;--dy:-40px;animation-delay:-4s,-1.6s"></i>
+    <i style="left:31%;top:12%;--dx:30px;--dy:36px;animation-delay:-2s,-2.2s"></i>
+    <i style="left:44%;top:80%;--dx:50px;--dy:-20px;animation-delay:-6s,-.9s"></i>
+    <i style="left:57%;top:36%;--dx:-40px;--dy:30px;animation-delay:-3s,-2.6s"></i>
+    <i style="left:69%;top:70%;--dx:30px;--dy:-50px;animation-delay:-7s,-1.2s"></i>
+    <i style="left:82%;top:48%;--dx:-36px;--dy:-24px;animation-delay:-5s,-.2s"></i>
+    <i style="left:93%;top:18%;--dx:-24px;--dy:40px;animation-delay:-8s,-2s"></i>
+    <i style="left:12%;top:90%;--dx:30px;--dy:-30px;animation-delay:-2.5s,-1.4s"></i>
+    <i style="left:76%;top:92%;--dx:-40px;--dy:-30px;animation-delay:-6.5s,-2.4s"></i>
+  </div>
+
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M5 3h14v18l-2.33-1.5L14.33 21 12 19.5 9.67 21 7.33 19.5 5 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
-      </span>
-      <span class="brand-name">Bill Split</span>
+      <button class="brand-mark" id="logo" type="button" aria-label="Split the Bill duck">
+        <span class="logo-duck" id="logo-duck"></span>
+        <span class="quack-bubble" id="quack-bubble" aria-hidden="true">Quack!</span>
+      </button>
+      <div class="brand-text">
+        <span class="brand-name">Split the Bill</span>
+        <span class="brand-tag">No fowl play.</span>
+      </div>
     </div>
     <div class="topbar-actions">
+      <button class="icon-btn round-btn" id="sound-toggle" type="button" aria-pressed="false" aria-label="Turn quacks on" title="Quacks off">
+        <svg class="snd-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg class="snd-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>
+      </button>
       <button class="btn btn-ghost btn-sm" id="new-bill" type="button" title="Start a new bill">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
         <span>New bill</span>
       </button>
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode">
-        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
-        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <button class="theme-toggle round-btn" id="theme-toggle" type="button" aria-label="Toggle dark mode">
+        <span class="duck-awake" id="duck-awake"></span>
+        <span class="duck-asleep" id="duck-asleep"></span>
       </button>
     </div>
   </header>
@@ -45,30 +67,31 @@
       <!-- People -->
       <section class="card" aria-labelledby="people-title">
         <div class="card-head">
-          <h2 id="people-title"><span class="step">1</span> Who's paying?</h2>
+          <h2 id="people-title"><span class="step">1</span> Who's in the flock?</h2>
           <div class="head-right">
             <span class="badge" id="people-count" hidden></span>
-            <button class="btn btn-ghost btn-sm" id="clear-people" type="button" hidden>
+            <button class="btn btn-ghost btn-sm" id="clear-people" type="button" title="Scatter the flock (clear all names)" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-              <span>Clear</span>
+              <span>Scatter<span class="wide-only"> the flock</span></span>
             </button>
           </div>
         </div>
         <form class="add-person" id="add-person-form" autocomplete="off">
-          <input class="input" id="person-name" type="text" placeholder="Add a name…" maxlength="40" aria-label="Person's name">
+          <input class="input" id="person-name" type="text" placeholder="Add someone to the flock…" maxlength="40" aria-label="Person's name">
           <button class="btn btn-primary" type="submit">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             <span>Add</span>
           </button>
         </form>
+        <p class="empty-hint" id="people-hint">No ducks yet. Add everyone at the table.</p>
         <ul class="people-list" id="people-list" aria-live="polite"></ul>
       </section>
 
       <!-- Items -->
       <section class="card" aria-labelledby="items-title">
         <div class="card-head">
-          <h2 id="items-title"><span class="step">2</span> What was ordered?</h2>
-          <button class="badge badge-warn badge-btn" id="unassigned-badge" type="button" title="Show the next unassigned item" hidden></button>
+          <h2 id="items-title"><span class="step">2</span> What did everyone peck at?</h2>
+          <button class="badge badge-warn badge-btn" id="unassigned-badge" type="button" title="Find the next item that needs a home" hidden></button>
         </div>
 
         <div class="toolbar">
@@ -91,7 +114,7 @@
           <div class="dropzone" id="dropzone">
             <textarea id="csv-input" class="input csv-input" rows="6" spellcheck="false"
               placeholder="Paste CSV here, or drop a .csv file&#10;&#10;Quantity,item_name,cost&#10;2,Margherita pizza,23.00&#10;1,Service charge,4.60"></textarea>
-            <div class="drop-overlay" aria-hidden="true">Drop CSV file</div>
+            <div class="drop-overlay" aria-hidden="true">Drop it like it's a breadcrumb 🍞</div>
           </div>
           <div class="panel-actions">
             <div class="segmented" role="radiogroup" aria-label="Import mode">
@@ -119,6 +142,14 @@
         </form>
 
         <div class="empty" id="items-empty">
+          <div class="pond" aria-hidden="true">
+            <svg class="pond-water" viewBox="0 0 320 60" preserveAspectRatio="none">
+              <ellipse cx="160" cy="38" rx="156" ry="20"/>
+              <path class="pond-wave" d="M60 34q10-5 20 0t20 0M190 44q10-5 20 0t20 0M120 48q8-4 16 0"/>
+            </svg>
+            <div class="pond-duck" id="pond-duck"></div>
+          </div>
+          <p class="pond-caption">Quiet pond. Copy the AI prompt to get started.</p>
           <ol class="steps">
             <li><strong>Copy the AI prompt</strong> with the button above.</li>
             <li><strong>Paste it into your AI chat</strong> along with a photo of the receipt.</li>
@@ -134,7 +165,7 @@
     <aside class="col-side">
       <section class="card summary" aria-labelledby="summary-title">
         <div class="card-head">
-          <h2 id="summary-title"><span class="step">3</span> The split</h2>
+          <h2 id="summary-title"><span class="step">3</span> Settle the bill</h2>
         </div>
 
         <dl class="totals">
@@ -157,9 +188,15 @@
           </div>
         </div>
 
-        <div class="grand">
-          <span>Total</span>
-          <strong id="sum-grand">£0.00</strong>
+        <div class="grand" id="grand">
+          <div class="grand-left">
+            <span>Total</span>
+            <button type="button" class="bucks-toggle" id="duck-bucks" aria-pressed="false" title="Show amounts in duck bucks (Ɖ2 = £1)">Ɖ Duck bucks</button>
+          </div>
+          <div class="grand-amount">
+            <span class="grand-duck" id="grand-duck" aria-hidden="true"></span>
+            <strong id="sum-grand">£0.00</strong>
+          </div>
         </div>
 
         <div class="check" id="check" role="status"></div>
@@ -175,7 +212,6 @@
   </main>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
-  <canvas id="confetti" aria-hidden="true"></canvas>
 
   <script src="app.js"></script>
 </body>
