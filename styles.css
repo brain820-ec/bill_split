@@ -242,6 +242,11 @@ button { cursor: pointer; }
 .badge-warn { background: var(--warn-soft); color: var(--warn); }
 
 .head-right { display: flex; align-items: center; gap: 6px; }
+.card-head h2, .badge { white-space: nowrap; }
+
+@media (max-width: 420px) {
+  #people-count { display: none; }
+}
 .head-right .btn-sm { height: 30px; padding: 0 10px; }
 .head-right .btn-sm svg { width: 15px; height: 15px; }
 .head-right .btn-sm:hover { background: var(--danger-soft); color: var(--danger); }
@@ -896,4 +901,11 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   .cost-wrap input { width: 72px; }
   .qty-wrap input { width: 36px; }
   .grand strong { font-size: 30px; }
+}
+
+/* ============ iOS: no zoom on input focus ============ */
+/* Safari zooms into any field with text under 16px; touch devices get 16px. */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px !important; }
+  .pill-custom input { width: 60px; }
 }
