@@ -68,7 +68,10 @@
 /* ============ Base ============ */
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+
+/* Disable double-tap-to-zoom (keeps pinch zoom) so quick chip taps register instantly. */
+button, a, label, input, textarea, summary { touch-action: manipulation; }
 
 body {
   margin: 0;
