@@ -2,6 +2,11 @@
 
 *No fowl play.*
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+  <img src="docs/screenshot-light.png" alt="Split the Bill: four ducklings in the flock, items assigned to them, and the summary showing each person's share with 'All your ducks in a row!'">
+</picture>
+
 A small web app for splitting a bill item by item. It's built for restaurant receipts but works for anything, and every person at the table is a duckling. It has no dependencies.
 
 **Live:** https://brain820-ec.github.io/bill_split/
