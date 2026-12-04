@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bill Split</title>
+  <meta name="description" content="Split a bill item by item. Paste a receipt as CSV, tap who had what, done.">
+  <meta name="theme-color" content="#f4f3fa">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>">
+  <script>
+    // Set theme before first paint to avoid a flash.
+    (function () {
+      var t;
+      try { t = localStorage.getItem('billsplit.theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') {
+        t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5 3h14v18l-2.33-1.5L14.33 21 12 19.5 9.67 21 7.33 19.5 5 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+      </span>
+      <span class="brand-name">Bill Split</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost btn-sm" id="new-bill" type="button" title="Start a new bill">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        <span>New bill</span>
+      </button>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode">
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="col-main">
+      <!-- People -->
+      <section class="card" aria-labelledby="people-title">
+        <div class="card-head">
+          <h2 id="people-title"><span class="step">1</span> Who's paying?</h2>
+          <span class="badge" id="people-count" hidden></span>
+        </div>
+        <form class="add-person" id="add-person-form" autocomplete="off">
+          <input class="input" id="person-name" type="text" placeholder="Add a name…" maxlength="40" aria-label="Person's name">
+          <button class="btn btn-primary" type="submit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Add</span>
+          </button>
+        </form>
+        <ul class="people-list" id="people-list" aria-live="polite"></ul>
+      </section>
+
+      <!-- Items -->
+      <section class="card" aria-labelledby="items-title">
+        <div class="card-head">
+          <h2 id="items-title"><span class="step">2</span> What was ordered?</h2>
+          <span class="badge badge-warn" id="unassigned-badge" hidden></span>
+        </div>
+
+        <div class="toolbar">
+          <button class="btn btn-soft" id="copy-prompt" type="button">
+            <svg class="ico-default" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+            <svg class="ico-done" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+            <span class="label">Copy AI prompt</span>
+          </button>
+          <button class="btn btn-soft" id="toggle-import" type="button" aria-expanded="false" aria-controls="import-panel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+            <span>Import CSV</span>
+          </button>
+          <button class="btn btn-soft" id="toggle-add-item" type="button" aria-expanded="false" aria-controls="add-item-form">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Add item</span>
+          </button>
+        </div>
+
+        <div class="panel" id="import-panel" hidden>
+          <div class="dropzone" id="dropzone">
+            <textarea id="csv-input" class="input csv-input" rows="6" spellcheck="false"
+              placeholder="Paste CSV here, or drop a .csv file&#10;&#10;Quantity,item_name,cost&#10;2,Margherita pizza,23.00&#10;1,Service charge,4.60"></textarea>
+            <div class="drop-overlay" aria-hidden="true">Drop CSV file</div>
+          </div>
+          <div class="panel-actions">
+            <div class="segmented" role="radiogroup" aria-label="Import mode">
+              <label><input type="radio" name="import-mode" value="replace" checked><span>Replace list</span></label>
+              <label><input type="radio" name="import-mode" value="append"><span>Add to list</span></label>
+            </div>
+            <div class="panel-buttons">
+              <label class="btn btn-ghost btn-sm file-btn">
+                <input type="file" id="csv-file" accept=".csv,text/csv,.txt,text/plain">
+                <span>Choose file</span>
+              </label>
+              <button class="btn btn-primary" id="do-import" type="button">Import</button>
+            </div>
+          </div>
+        </div>
+
+        <form class="panel add-item" id="add-item-form" hidden autocomplete="off">
+          <input class="input qty-in" id="new-qty" type="number" min="0" step="any" value="1" aria-label="Quantity">
+          <input class="input name-in" id="new-name" type="text" placeholder="Item name" aria-label="Item name" required>
+          <div class="money-in">
+            <span>£</span>
+            <input class="input" id="new-cost" type="text" inputmode="decimal" placeholder="0.00" aria-label="Line total" required>
+          </div>
+          <button class="btn btn-primary" type="submit">Add</button>
+        </form>
+
+        <div class="empty" id="items-empty">
+          <ol class="steps">
+            <li><strong>Copy the AI prompt</strong> with the button above.</li>
+            <li><strong>Paste it into your AI chat</strong> along with a photo of the receipt.</li>
+            <li><strong>Import the CSV</strong> it gives back, then tap who had what.</li>
+          </ol>
+        </div>
+
+        <ul class="items-list" id="items-list"></ul>
+      </section>
+    </div>
+
+    <!-- Summary -->
+    <aside class="col-side">
+      <section class="card summary" aria-labelledby="summary-title">
+        <div class="card-head">
+          <h2 id="summary-title"><span class="step">3</span> The split</h2>
+        </div>
+
+        <dl class="totals">
+          <div><dt>Items</dt><dd id="sum-items">£0.00</dd></div>
+          <div id="sum-extras-row" hidden><dt>Service &amp; discounts</dt><dd id="sum-extras">£0.00</dd></div>
+          <div id="sum-tip-row" hidden><dt id="sum-tip-label">Tip</dt><dd id="sum-tip">£0.00</dd></div>
+        </dl>
+
+        <div class="tip-picker">
+          <span class="tip-label">Add a tip</span>
+          <div class="pills" id="tip-pills">
+            <button type="button" class="pill" data-tip="0">None</button>
+            <button type="button" class="pill" data-tip="10">10%</button>
+            <button type="button" class="pill" data-tip="12.5">12.5%</button>
+            <button type="button" class="pill" data-tip="15">15%</button>
+            <label class="pill pill-custom">
+              <input id="tip-custom" type="text" inputmode="decimal" placeholder="Other" aria-label="Custom tip percent">
+              <span>%</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grand">
+          <span>Total</span>
+          <strong id="sum-grand">£0.00</strong>
+        </div>
+
+        <div class="check" id="check" role="status"></div>
+
+        <ul class="person-totals" id="person-totals"></ul>
+
+        <button class="btn btn-primary btn-block" id="copy-summary" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Copy summary</span>
+        </button>
+      </section>
+    </aside>
+  </main>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script src="app.js"></script>
+</body>
+</html>
