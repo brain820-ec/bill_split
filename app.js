@@ -236,8 +236,8 @@ if (typeof document !== 'undefined') (() => {
   };
 
   /** A front-facing duckling. */
-  function duckSVG({ color = '#fcd34d', acc = 'none', label = '' } = {}) {
-    return `<svg class="duck" viewBox="-2 -10 52 58" aria-hidden="true">
+  function duckSVG({ color = '#fcd34d', acc = 'none', label = '', tight = false } = {}) {
+    return `<svg class="duck" viewBox="${tight ? '0 -0.5 48 49' : '-2 -10 52 58'}" aria-hidden="true">
       <ellipse cx="17" cy="45.5" rx="5" ry="2.2" fill="${BILL}"/>
       <ellipse cx="31" cy="45.5" rx="5" ry="2.2" fill="${BILL}"/>
       <ellipse cx="9.5" cy="33" rx="4.2" ry="7" fill="${color}" transform="rotate(25 9.5 33)"/>
@@ -273,7 +273,7 @@ if (typeof document !== 'undefined') (() => {
     </g></svg>`;
   }
 
-  const SLEEPY_DUCK = `<svg class="duck" viewBox="0 0 48 48" aria-hidden="true">
+  const SLEEPY_DUCK = `<svg class="duck" viewBox="-2 -1.3 48 48" aria-hidden="true">
     <ellipse cx="25" cy="32" rx="17" ry="11" fill="#fcd34d"/>
     <circle cx="14" cy="27" r="8.5" fill="#fcd34d"/>
     <path d="M9.5 26.5q2.5 2.2 5 0" stroke="${EYE}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
@@ -919,7 +919,7 @@ if (typeof document !== 'undefined') (() => {
   $('#logo-duck').innerHTML = sideDuckSVG({ receipt: true });
   $('#pond-duck').innerHTML = sideDuckSVG({});
   $('#grand-duck').innerHTML = duckSVG({ color: '#fcd34d' });
-  $('#duck-awake').innerHTML = duckSVG({ color: '#fcd34d' });
+  $('#duck-awake').innerHTML = duckSVG({ color: '#fcd34d', tight: true });
   $('#duck-asleep').innerHTML = SLEEPY_DUCK;
 
   // Theme

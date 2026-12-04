@@ -289,12 +289,13 @@ button { cursor: pointer; }
 .theme-toggle .duck-awake,
 .theme-toggle .duck-asleep {
   position: absolute;
-  width: 32px;
-  height: 32px;
+  inset: 0;
+  display: grid;
+  place-items: center;
   transition: transform .55s var(--spring), opacity .3s var(--ease);
 }
 
-.theme-toggle svg { width: 100%; height: 100%; }
+.theme-toggle svg { width: 30px; height: 30px; }
 
 [data-theme="light"] .theme-toggle .duck-asleep { transform: translateY(14px) scale(.4); opacity: 0; }
 [data-theme="dark"] .theme-toggle .duck-awake { transform: translateY(-14px) rotate(-30deg) scale(.4); opacity: 0; }
