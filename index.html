@@ -46,7 +46,13 @@
       <section class="card" aria-labelledby="people-title">
         <div class="card-head">
           <h2 id="people-title"><span class="step">1</span> Who's paying?</h2>
-          <span class="badge" id="people-count" hidden></span>
+          <div class="head-right">
+            <span class="badge" id="people-count" hidden></span>
+            <button class="btn btn-ghost btn-sm" id="clear-people" type="button" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+              <span>Clear</span>
+            </button>
+          </div>
         </div>
         <form class="add-person" id="add-person-form" autocomplete="off">
           <input class="input" id="person-name" type="text" placeholder="Add a name…" maxlength="40" aria-label="Person's name">
@@ -62,7 +68,7 @@
       <section class="card" aria-labelledby="items-title">
         <div class="card-head">
           <h2 id="items-title"><span class="step">2</span> What was ordered?</h2>
-          <span class="badge badge-warn" id="unassigned-badge" hidden></span>
+          <button class="badge badge-warn badge-btn" id="unassigned-badge" type="button" title="Show the next unassigned item" hidden></button>
         </div>
 
         <div class="toolbar">

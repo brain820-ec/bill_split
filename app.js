@@ -308,6 +308,7 @@ if (typeof document !== 'undefined') (() => {
     const badge = $('#people-count');
     badge.hidden = state.people.length === 0;
     badge.textContent = `${state.people.length} ${state.people.length === 1 ? 'person' : 'people'}`;
+    $('#clear-people').hidden = state.people.length === 0;
   }
 
   /* ---------- items ---------- */
@@ -374,7 +375,24 @@ if (typeof document !== 'undefined') (() => {
     const n = state.items.filter(it => !it.shared && !it.assignees.some(personById)).length;
     const badge = $('#unassigned-badge');
     badge.hidden = n === 0 || state.items.length === 0;
-    badge.textContent = `${n} unassigned`;
+    badge.textContent = `${n} unassigned ↓`;
+  }
+
+  /* Scroll to the next unassigned item (cycles through them on repeat clicks). */
+  let lastJumpId = null;
+  function jumpToUnassigned() {
+    const rows = Array.from(document.querySelectorAll('#items-list .item.unassigned'));
+    if (!rows.length) return;
+    const prev = rows.findIndex(li => li.dataset.id === lastJumpId);
+    const li = rows[(prev + 1) % rows.length];
+    lastJumpId = li.dataset.id;
+    li.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' });
+    document.querySelectorAll('#items-list .item.flash').forEach(el => el.classList.remove('flash'));
+    void li.offsetWidth; // restart the animation
+    li.classList.add('flash');
+    li.addEventListener('animationend', () => li.classList.remove('flash'), { once: true });
+    const target = li.querySelector('.chip') || li.querySelector('[data-field="name"]');
+    if (target) target.focus({ preventScroll: true });
   }
 
   /** Re-render one item row in place (keeps the rest of the list stable). */
@@ -435,7 +453,9 @@ if (typeof document !== 'undefined') (() => {
     } else {
       check.className = 'check warn';
       const items = `${r.unassignedCount} item${r.unassignedCount === 1 ? '' : 's'}`;
-      check.innerHTML = `${ICONS.alert}<span>${fmt(r.unassigned)} still unassigned (${items})</span>`;
+      check.innerHTML = r.unassignedCount
+        ? `<button type="button" class="check-btn" data-jump>${ICONS.alert}<span>${fmt(r.unassigned)} still unassigned (${items})</span><span class="check-cta">Show${r.unassignedCount > 1 ? ' next' : ''}</span></button>`
+        : `${ICONS.alert}<span>${fmt(r.unassigned)} still unassigned</span>`;
     }
 
     // Person cards
@@ -607,6 +627,18 @@ if (typeof document !== 'undefined') (() => {
     toast(`Removed ${p.name}`, { type: 'info', action: { label: 'Undo', onClick: () => restore(snapshot) } });
   }
 
+  function clearPeople() {
+    if (!state.people.length) return;
+    const snapshot = JSON.stringify(state);
+    const n = state.people.length;
+    state.people = [];
+    state.items.forEach(it => { it.assignees = []; });
+    Object.keys(shownTotals).forEach(k => delete shownTotals[k]);
+    openPeople.clear();
+    commit('people', 'items');
+    toast(`Cleared ${n} ${n === 1 ? 'name' : 'names'}`, { type: 'info', duration: 5000, action: { label: 'Undo', onClick: () => restore(snapshot) } });
+  }
+
   function restore(snapshot) {
     state = JSON.parse(snapshot);
     commit('people', 'items');
@@ -728,6 +760,11 @@ if (typeof document !== 'undefined') (() => {
     const btn = e.target.closest('[data-act="remove-person"]');
     if (btn) removePerson(btn.closest('.person').dataset.id);
   });
+  $('#clear-people').addEventListener('click', clearPeople);
+
+  // Unassigned warnings jump to the item
+  $('#unassigned-badge').addEventListener('click', jumpToUnassigned);
+  $('#check').addEventListener('click', e => { if (e.target.closest('[data-jump]')) jumpToUnassigned(); });
 
   // Toolbar
   const copyBtn = $('#copy-prompt');
